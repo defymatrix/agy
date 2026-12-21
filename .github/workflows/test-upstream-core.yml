@@ -1,0 +1,82 @@
+name: Probe & Dry-Run Patch Upstream Core
+
+on:
+  workflow_dispatch:
+    inputs:
+      core_url:
+        description: 'Direct URL to Linux ARM64 Antigravity archive (.tar.gz) or language_server binary'
+        required: true
+      skip_gates:
+        description: 'Skip cli_gate & enterprise_auth bypass patches'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    name: Download, Inspect & Dry-Run Patch Pipeline
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Fork
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Download Upstream Archive & Locate language_server
+        env:
+          CORE_URL: ${{ inputs.core_url }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/upstream
+          echo "[*] Downloading $CORE_URL ..."
+          curl -fSL -o /tmp/upstream/download.bin "$CORE_URL"
+          ls -lh /tmp/upstream/download.bin
+          file /tmp/upstream/download.bin
+
+          if file /tmp/upstream/download.bin | grep -qiE 'gzip|tar|xz|bzip2|compressed'; then
+            echo "[*] Extracting archive..."
+            tar -xf /tmp/upstream/download.bin -C /tmp/upstream || true
+            CORE_BIN=$(find /tmp/upstream -type f \( -name 'language_server*' -o -name 'liblanguage_server.so' \) | head -n 1 || true)
+          else
+            CORE_BIN="/tmp/upstream/download.bin"
+          fi
+
+          if [ -z "$CORE_BIN" ] || [ ! -f "$CORE_BIN" ]; then
+            echo "[ERROR] Could not locate language_server binary inside archive."
+            find /tmp/upstream -maxdepth 4 -ls
+            exit 1
+          fi
+
+          echo "[*] Found binary: $CORE_BIN"
+          ls -lh "$CORE_BIN"
+          file "$CORE_BIN"
+          sha256sum "$CORE_BIN"
+          echo "CORE_BIN=$CORE_BIN" >> "$GITHUB_ENV"
+
+      - name: Run Patch Pipeline (dry-run + report)
+        env:
+          SKIP_GATES: ${{ inputs.skip_gates && '1' || '0' }}
+        run: |
+          set -euo pipefail
+          ARGS=("$CORE_BIN" --dry-run --allow-missing --manifest /tmp/patch_report.json)
+          if [ "$SKIP_GATES" = "1" ]; then
+            ARGS+=(--skip-gates)
+          fi
+          python3 modules/patches/pipeline.py "${ARGS[@]}" | tee /tmp/pipeline_output.txt
+          echo "=== Patch Report JSON ==="
+          cat /tmp/patch_report.json
+
+      - name: Upload Compatibility Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: upstream-core-probe-report
+          path: |
+            /tmp/patch_report.json
+            /tmp/pipeline_output.txt
