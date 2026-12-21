@@ -44,6 +44,7 @@ modules/patches/
 | **sigill** | `sigill_handler` | Вызов `rt_sigaction` в рантайме Go | Игнорирование сигнала `SIGILL` (4) для сохранения обработчика `liblse_compat.so` |
 | **resolv** | `resolv_redirect` | Строка `/etc/resolv.conf` (16 байт) | Замена на `etc//resolv.conf` без изменения длины |
 | **failfast** | `crash_suppressor` | ARMv8.0-A CPU feature check (`0x7701180`) & preinit atomic (`0x7765c60`) | Branch `b +0x64` в обход проверки LSE/CRC/AES и замена `ldaddal` на `ldr`/`str` для полной совместимости с процессорами ARMv8.0-A (Snapdragon 660 и др., без аппаратного LSE) |
+| **failfast** | `ldapr_to_ldar` | Все инструкции `LDAPR`/`LDAPRB`/`LDAPRH` (`0x38BFC000` / `0x3FFFFC00`) в `.text` | Автоматическая замена на нативный `LDAR*` (ARMv8.0-A) без жёстких смещений; устраняет `SIGILL (132)` на чипах без `FEAT_LRCPC` |
 
 ---
 

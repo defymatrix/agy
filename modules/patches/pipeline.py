@@ -24,6 +24,7 @@ import fchmodat
 import sigill_handler
 import resolv_redirect
 import crash_suppressor
+import ldapr_to_ldar
 import pty_shell
 import reporter
 
@@ -35,6 +36,7 @@ ACTIVE_MODULES = [
     sigill_handler,
     resolv_redirect,
     crash_suppressor,
+    ldapr_to_ldar,
     pty_shell
 ]
 

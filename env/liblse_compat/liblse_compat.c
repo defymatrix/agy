@@ -794,7 +794,7 @@ __attribute__((constructor(101))) static void init_lse_compat(void) {
     struct kernel_sigaction ksa;
     memset(&ksa, 0, sizeof(ksa));
     ksa.k_handler = sigill_handler;
-    ksa.sa_flags = SA_SIGINFO | SA_NODEFER;
+    ksa.sa_flags = SA_SIGINFO | SA_ONSTACK | SA_RESTART;
     ksa.sa_restorer = NULL;
     ksa.sa_mask = 0;
 
