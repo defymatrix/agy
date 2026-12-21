@@ -70,11 +70,11 @@ jobs:
               -dname "CN=Android Debug,O=Android,C=US"
           fi
 
-          # 2. Setup Android API 28 android.jar if absent
+          # 2. Setup Android API 34 android.jar (required for API 31+ splash screen attrs) if absent
           if [ ! -f "tools/android.jar" ]; then
-            echo "[CI] Fetching android.jar (API 28)..."
-            curl -fsSL -o tools/android.jar "https://github.com/Sable/android-platforms/raw/master/android-28/android.jar" || \
-            curl -fsSL -o tools/android.jar "https://raw.githubusercontent.com/iBotPeaches/platform_frameworks_base/master/android-28.jar"
+            echo "[CI] Fetching android.jar (API 34)..."
+            curl -fsSL -o tools/android.jar "https://github.com/Sable/android-platforms/raw/master/android-34/android.jar" || \
+            curl -fsSL -o tools/android.jar "https://raw.githubusercontent.com/iBotPeaches/platform_frameworks_base/master/android-34.jar"
           fi
 
           # 3. Setup R8 / D8 compiler jar if absent
